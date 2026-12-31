@@ -5,6 +5,8 @@
 
 
 #include <algorithm>
+#include <vector>
+#include <utility>
 
 #include "Eecs281PQ.hpp"
 
@@ -19,7 +21,6 @@ public:
     // Runtime: O(1)
     explicit BinaryPQ(COMP_FUNCTOR comp = COMP_FUNCTOR())
         : BaseClass { comp } {
-        // TODO: Implement this function, or verify that it is already done
     }  // BinaryPQ
 
 
@@ -28,10 +29,8 @@ public:
     // Runtime: O(n) where n is number of elements in range.
     template<typename InputIterator>
     BinaryPQ(InputIterator start, InputIterator end, COMP_FUNCTOR comp = COMP_FUNCTOR())
-        : BaseClass { comp } {
-        // TODO: Implement this function
-        (void)start;  // Delete this line when you implement this function
-        (void)end;  // Delete this line when you implement this function
+        : BaseClass { comp }, data(start, end) {
+        updatePriorities();
     }  // BinaryPQ
 
 
@@ -56,15 +55,17 @@ public:
     //              'rebuilds' the heap by fixing the heap invariant.
     // Runtime: O(n)
     virtual void updatePriorities() {
-        // TODO: Implement this function.
+        for (int i = static_cast<int>(data.size() / 2) - 1; i >= 0; --i) {
+            fixDown(static_cast<std::size_t>(i));
+        }
     }  // updatePriorities()
 
 
     // Description: Add a new element to the PQ.
     // Runtime: O(log(n))
     virtual void push(const TYPE &val) {
-        // TODO: Implement this function.
-        (void)val;  // Delete this line when you implement this function
+        data.push_back(val);
+        fixUp(data.size() - 1);
     }  // push()
 
 
@@ -75,7 +76,11 @@ public:
     // familiar with them, you do not need to use exceptions in this project.
     // Runtime: O(log(n))
     virtual void pop() {
-        // TODO: Implement this function.
+        data.front() = std::move(data.back());
+        data.pop_back();
+        if (!data.empty()) {
+            fixDown(0);
+        }
     }  // pop()
 
 
@@ -85,29 +90,21 @@ public:
     //              that might make it no longer be the most extreme element.
     // Runtime: O(1)
     virtual const TYPE &top() const {
-        // TODO: Implement this function.
-
-        // These lines are present only so that this provided file compiles.
-        static TYPE temp;  // TODO: Delete this line
-        return temp;  // TODO: Delete or change this line
+        return data.front();
     }  // top()
 
 
     // Description: Get the number of elements in the PQ.
     // Runtime: O(1)
     [[nodiscard]] virtual std::size_t size() const {
-        // TODO: Implement this function. Might be very simple,
-        // depending on your implementation.
-        return 0;  // TODO: Delete or change this line
+        return data.size();
     }  // size()
 
 
     // Description: Return true if the PQ is empty.
     // Runtime: O(1)
     [[nodiscard]] virtual bool empty() const {
-        // TODO: Implement this function. Might be very simple,
-        // depending on your implementation.
-        return true;  // TODO: Delete or change this line
+        return data.empty();
     }  // empty()
 
 
@@ -118,9 +115,38 @@ private:
     //       a "heapSize", since you can call your own size() member
     //       function, or check data.size().
 
-    // TODO: Add any additional member functions you require here.
-    //       For instance, you might add fixUp() and fixDown().
+    void fixUp(std::size_t i) {
+        while (i > 0) {
+            std::size_t parent = (i - 1) / 2;
+            if (!this->compare(data[parent], data[i])) {
+                break;
+            }
+
+            std::swap(data[parent], data[i]);
+            i = parent;
+        }        
+    }
+
+    void fixDown(std::size_t i) {
+        while (2 * i + 1 < data.size()) {
+            std::size_t left_child = 2 * i + 1;
+            std::size_t right_child = 2 * i + 2;
+            
+            std::size_t higher_priority_child = left_child;
+            if (right_child < data.size() && this->compare(data[left_child], data[right_child])) {
+                higher_priority_child = right_child;
+            }
+            
+            if (!this->compare(data[i], data[higher_priority_child])) {
+                break;
+            }
+
+            std::swap(data[higher_priority_child], data[i]);
+            i = higher_priority_child;
+        }
+    }
 };  // BinaryPQ
 
 
 #endif  // BINARYPQ_H
+

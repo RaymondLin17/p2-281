@@ -1,0 +1,6 @@
+COMMENT: time travelers with huge prices
+MODE: TL
+NUM_TRADERS: 1
+NUM_STOCKS: 1
+0 SELL T0 S0 $2000000000 #1
+1 BUY T0 S0 $2147483647 #1

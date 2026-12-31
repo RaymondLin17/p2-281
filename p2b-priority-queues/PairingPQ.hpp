@@ -41,7 +41,7 @@ public:
         TYPE elt;
         Node *child = nullptr;
         Node *sibling = nullptr;
-        // TODO: Add and initialize one extra pointer (parent or previous) as desired.
+        Node *previous = nullptr;
     };  // Node
 
 
@@ -50,7 +50,6 @@ public:
     // Runtime: O(1)
     explicit PairingPQ(COMP_FUNCTOR comp = COMP_FUNCTOR())
         : BaseClass { comp } {
-        // TODO: Implement this function.
     }  // PairingPQ()
 
 
@@ -60,9 +59,10 @@ public:
     template<typename InputIterator>
     PairingPQ(InputIterator start, InputIterator end, COMP_FUNCTOR comp = COMP_FUNCTOR())
         : BaseClass { comp } {
-        // TODO: Implement this function.
-        (void)start;  // Delete this line when you implement this function
-        (void)end;  // Delete this line when you implement this function
+        while (start != end) {
+            push(*start);
+            ++start;
+        }
     }  // PairingPQ()
 
 
@@ -70,19 +70,39 @@ public:
     // Runtime: O(n)
     PairingPQ(const PairingPQ &other)
         : BaseClass { other.compare } {
-        // TODO: Implement this function.
         // NOTE: The structure does not have to be identical to the original,
         //       but it must still be a valid pairing heap.
+        if (!other.root) {
+            return;
+        }
+
+        std::deque<Node *> nodes;
+        nodes.push_back(other.root);
+        while (!nodes.empty()) {
+            Node *current = nodes.front();
+            nodes.pop_front();
+            
+            if (current->child) {
+                nodes.push_back(current->child);
+            }
+
+            if (current->sibling) {
+                nodes.push_back(current->sibling);
+            }
+
+            push(current->elt);
+        }
     }  // PairingPQ()
 
 
     // Description: Copy assignment operator.
     // Runtime: O(n)
     PairingPQ &operator=(const PairingPQ &rhs) {
-        // TODO: Implement this function.
         // HINT: Use the copy-swap method from the "Arrays and Containers"
         // lecture.
-        (void)rhs;  // Delete this line when you implement this function
+        PairingPQ copy(rhs);
+        std::swap(root, copy.root);
+        std::swap(count, copy.count);
         return *this;
     }  // operator=()
 
@@ -90,8 +110,26 @@ public:
     // Description: Destructor
     // Runtime: O(n)
     ~PairingPQ() {
-        // TODO: Implement this function.
-        ;  // Delete this line, it prevents linter complaints
+        if (!root) {
+            return;
+        }
+
+        std::deque<Node *> nodes;
+        nodes.push_back(root);
+        while (!nodes.empty()) {
+            Node *current = nodes.front();
+            nodes.pop_front();
+
+            if (current->child) {
+                nodes.push_back(current->child);
+            }
+
+            if (current->sibling) {
+                nodes.push_back(current->sibling);
+            }
+
+            delete current;
+        }
     }  // ~PairingPQ()
 
 
@@ -107,7 +145,32 @@ public:
     //              and create new ones!
     // Runtime: O(n)
     virtual void updatePriorities() {
-        // TODO: Implement this function.
+        if (!root) {
+            return;
+        }
+
+        std::deque<Node*> nodes;
+        nodes.push_back(root);
+        root = nullptr;
+
+        while (!nodes.empty()) {
+            Node *current = nodes.front();
+            nodes.pop_front();
+
+            if (current->child) {
+                nodes.push_back(current->child);
+            }
+
+            if (current->sibling) {
+                nodes.push_back(current->sibling);
+            }
+
+            current->child = nullptr;
+            current->sibling = nullptr;
+            current->previous = nullptr;
+
+            root = meld(root, current);
+        }
     }  // updatePriorities()
 
 
@@ -127,7 +190,33 @@ public:
     // this project.
     // Runtime: Amortized O(log(n))
     virtual void pop() {
-        // TODO: Implement this function.
+        Node* child = root->child;
+        delete root;
+        --count;
+
+        if (!child) {
+            root = nullptr;
+            return;
+        }
+        
+        std::deque<Node *> dq;
+        while (child) {
+            Node* next = child->sibling;
+            child->sibling = nullptr;
+            child->previous = nullptr;
+            dq.push_back(child);
+            child = next;
+        }
+
+        while (dq.size() > 1) {
+            Node *a = dq.front();
+            dq.pop_front();
+            Node *b = dq.front();
+            dq.pop_front();
+            dq.push_back(meld(a, b));
+        }
+
+        root = dq.front();
     }  // pop()
 
 
@@ -138,26 +227,20 @@ public:
     //              extreme element.
     // Runtime: O(1)
     virtual const TYPE &top() const {
-        // TODO: Implement this function
-
-        // These lines are present only so that this provided file compiles.
-        static TYPE temp;  // TODO: Delete this line
-        return temp;  // TODO: Delete or change this line
+        return root->elt;
     }  // top()
 
 
     // Description: Get the number of elements in the pairing heap.
     // Runtime: O(1)
     [[nodiscard]] virtual std::size_t size() const {
-        // TODO: Implement this function
-        return 0;  // TODO: Delete or change this line
+        return count;
     }  // size()
 
     // Description: Return true if the pairing heap is empty.
     // Runtime: O(1)
     [[nodiscard]] virtual bool empty() const {
-        // TODO: Implement this function
-        return true;  // TODO: Delete or change this line
+        return count == 0;
     }  // empty()
 
 
@@ -170,9 +253,26 @@ public:
     //
     // Runtime: As discussed in reading material.
     void updateElt(Node *node, const TYPE &new_value) {
-        // TODO: Implement this function
-        (void)node;  // Delete this line when you implement this function
-        (void)new_value;  // Delete this line when you implement this func
+        node->elt = new_value;
+        if (node == root) {
+            return;
+        }
+
+        Node *previous = node->previous;
+        if (previous->child == node) {
+            previous->child = node->sibling;
+        } else {
+            previous->sibling = node->sibling;
+        }
+
+        if (node->sibling) {
+            node->sibling->previous = previous;
+        }
+
+        node->sibling = nullptr;
+        node->previous = nullptr;
+
+        root = meld(root, node);
     }  // updateElt()
 
 
@@ -184,22 +284,41 @@ public:
     //       until it is eliminated by the user calling pop(). Remember this
     //       when you implement updateElt() and updatePriorities().
     Node *addNode(const TYPE &val) {
-        // TODO: Implement this function
-        (void)val;  // Delete this line when you implement this function
-        return nullptr;  // TODO: Delete or change this line
+        Node *new_node = new Node(val);
+        root = meld(root, new_node);
+        ++count;
+        return new_node;
     }  // addNode()
 
 
 private:
-    // TODO: Add any additional member variables or member functions you
-    // require here.
-    // TODO: We recommend creating a 'meld' function (see the Pairing Heap
-    // papers).
-
     // NOTE: For member variables, you are only allowed to add a "root
     //       pointer" and a "count" of the number of nodes. Anything else
     //       (such as a deque) should be declared inside of member functions
     //       as needed.
+    Node *root = nullptr;
+    std::size_t count = 0;
+
+    Node *meld(Node *a, Node *b) {
+        if (!a) return b;
+        if (!b) return a;
+
+        Node *higher = a;
+        Node *lower = b;
+        if (this->compare(a->elt, b->elt)) {
+            std::swap(higher, lower);
+        }
+
+        lower->sibling = higher->child;
+        if (higher->child) {
+            higher->child->previous = lower;
+        }
+
+        lower->previous = higher;
+        higher->child = lower;
+
+        return higher;
+    }
 };
 
 

@@ -1,0 +1,4 @@
+COMMENT: no orders
+MODE: TL
+NUM_TRADERS: 1
+NUM_STOCKS: 0
